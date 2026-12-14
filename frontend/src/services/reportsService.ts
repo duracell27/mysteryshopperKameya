@@ -328,11 +328,12 @@ export const addAudioByUrl = async (
   reportId: string,
   url: string,
   label: string,
+  cookie?: string,
 ): Promise<AuditResult> => {
   const res = await apiFetch(`/api/reports/${reportId}/audio/url`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url, label }),
+    body: JSON.stringify({ url, label, ...(cookie ? { cookie } : {}) }),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));

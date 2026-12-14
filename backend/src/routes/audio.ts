@@ -26,7 +26,7 @@ const audioUpload = multer({
   },
 });
 
-function downloadMp3(url: string, destPath: string): Promise<void> {
+function downloadMp3(url: string, destPath: string, cookie?: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const client = url.startsWith('https') ? https : http;
     let req: http.ClientRequest | undefined;
@@ -35,7 +35,8 @@ function downloadMp3(url: string, destPath: string): Promise<void> {
       reject(new Error('TIMEOUT'));
     }, 30_000);
 
-    req = client.get(url, (response) => {
+    const options = cookie ? { headers: { Cookie: cookie } } : {};
+    req = client.get(url, options, (response) => {
       clearTimeout(timeoutId);
 
       if (response.statusCode && response.statusCode >= 300 && response.statusCode < 400) {
@@ -110,7 +111,7 @@ router.post('/url', authMiddleware, async (req: AuthRequest, res: Response) => {
     return res.status(403).json({ message: 'Доступ заборонено' });
   }
 
-  const { url, label } = req.body as { url?: string; label?: string };
+  const { url, label, cookie } = req.body as { url?: string; label?: string; cookie?: string };
   if (!url?.trim())   return res.status(400).json({ message: 'url обов\'язковий' });
   if (!label?.trim()) return res.status(400).json({ message: 'label обов\'язковий' });
 
@@ -121,7 +122,7 @@ router.post('/url', authMiddleware, async (req: AuthRequest, res: Response) => {
   const destPath = path.join(AUDIO_DIR, filename);
 
   try {
-    await downloadMp3(url.trim(), destPath);
+    await downloadMp3(url.trim(), destPath, cookie?.trim() || undefined);
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';
     if (msg === 'TIMEOUT')   return res.status(408).json({ message: 'Таймаут завантаження файлу (30 сек)' });

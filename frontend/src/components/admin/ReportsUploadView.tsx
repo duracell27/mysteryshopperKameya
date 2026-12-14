@@ -55,6 +55,10 @@ export const ReportsUploadView: React.FC = () => {
   const [pendingAudios, setPendingAudios] = useState<PendingAudio[]>([]);
   const [pendingUrlInput, setPendingUrlInput] = useState('');
   const [audioUploadWarning, setAudioUploadWarning] = useState<string | null>(null);
+  const [failedAudioUrls, setFailedAudioUrls] = useState<{ url: string; label: string; reportId: string }[]>([]);
+  const [showCookiePopup, setShowCookiePopup] = useState(false);
+  const [cookieInput, setCookieInput] = useState('');
+  const [retryingAudio, setRetryingAudio] = useState(false);
 
   const [badgePreview, setBadgePreview] = useState<BadgePreview[]>([]);
   const [removedAutoIds, setRemovedAutoIds] = useState<Set<BadgeId>>(new Set());
@@ -158,6 +162,7 @@ export const ReportsUploadView: React.FC = () => {
           selectedYear,
         );
         const failed: string[] = [];
+        const failedUrls: { url: string; label: string; reportId: string }[] = [];
         for (const pa of pendingAudios) {
           try {
             if (pa.type === 'file') {
@@ -166,11 +171,17 @@ export const ReportsUploadView: React.FC = () => {
               await addAudioByUrl(result._id, pa.url, audioLabel);
             }
           } catch {
-            failed.push(pa.type === 'file' ? pa.file.name : pa.url);
+            if (pa.type === 'file') {
+              failed.push(pa.file.name);
+            } else {
+              failed.push(pa.url);
+              failedUrls.push({ url: pa.url, label: audioLabel, reportId: result._id });
+            }
           }
         }
         if (failed.length > 0) {
           setAudioUploadWarning(`Анкету збережено, але не вдалося завантажити аудіо: ${failed.join(', ')}`);
+          setFailedAudioUrls(failedUrls);
         }
         setPendingAudios([]);
       }
@@ -218,7 +229,34 @@ export const ReportsUploadView: React.FC = () => {
     setPendingAudios([]);
     setPendingUrlInput('');
     setAudioUploadWarning(null);
+    setFailedAudioUrls([]);
+    setShowCookiePopup(false);
+    setCookieInput('');
     if (audioFileRef.current) audioFileRef.current.value = '';
+  };
+
+  const handleRetryAudio = async () => {
+    if (!cookieInput.trim() || failedAudioUrls.length === 0) return;
+    setRetryingAudio(true);
+    const stillFailed: typeof failedAudioUrls = [];
+    for (const item of failedAudioUrls) {
+      try {
+        const cookieHeader = `ci_session=${cookieInput.trim()}`;
+        await addAudioByUrl(item.reportId, item.url, item.label, cookieHeader);
+      } catch {
+        stillFailed.push(item);
+      }
+    }
+    setRetryingAudio(false);
+    setShowCookiePopup(false);
+    setCookieInput('');
+    if (stillFailed.length === 0) {
+      setAudioUploadWarning(null);
+      setFailedAudioUrls([]);
+    } else {
+      setFailedAudioUrls(stillFailed);
+      setAudioUploadWarning(`Не вдалося завантажити аудіо: ${stillFailed.map(f => f.url).join(', ')}`);
+    }
   };
 
   const filteredEmployees = employees.filter((u) => {
@@ -334,9 +372,20 @@ export const ReportsUploadView: React.FC = () => {
           </div>
         )}
         {audioUploadWarning && (
-          <div className="px-6 py-3 rounded-xl text-sm font-semibold bg-yellow-50 text-yellow-700 border border-yellow-200 max-w-sm text-center">
-            <i className="fas fa-triangle-exclamation mr-2" />
-            {audioUploadWarning}
+          <div className="flex flex-col items-center gap-2 max-w-sm text-center">
+            <div className="px-6 py-3 rounded-xl text-sm font-semibold bg-yellow-50 text-yellow-700 border border-yellow-200 w-full">
+              <i className="fas fa-triangle-exclamation mr-2" />
+              {audioUploadWarning}
+            </div>
+            {failedAudioUrls.length > 0 && (
+              <button
+                onClick={() => setShowCookiePopup(true)}
+                className="px-5 py-2 text-sm font-semibold bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition-colors"
+              >
+                <i className="fas fa-rotate-right mr-2" />
+                Повторити завантаження
+              </button>
+            )}
           </div>
         )}
         <button
@@ -345,6 +394,41 @@ export const ReportsUploadView: React.FC = () => {
         >
           Завантажити ще один звіт
         </button>
+
+        {showCookiePopup && (
+          <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+            <div className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md space-y-4">
+              <h3 className="text-lg font-bold text-slate-800">Вставте cookie сесії</h3>
+              <p className="text-sm text-slate-500">
+                Відкрийте браузер де ви залогінені на <strong>anketa.mtp-global.com</strong>, натисніть{' '}
+                <strong>F12 → Application → Cookies → anketa.mtp-global.com</strong>, знайдіть{' '}
+                рядок <strong>ci_session</strong> і скопіюйте його <strong>Value</strong> (довгий рядок справа).
+              </p>
+              <input
+                type="text"
+                placeholder="Вставте значення ci_session..."
+                value={cookieInput}
+                onChange={e => setCookieInput(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400"
+              />
+              <div className="flex gap-3 justify-end">
+                <button
+                  onClick={() => { setShowCookiePopup(false); setCookieInput(''); }}
+                  className="px-4 py-2 text-sm text-slate-600 hover:text-slate-800"
+                >
+                  Скасувати
+                </button>
+                <button
+                  onClick={handleRetryAudio}
+                  disabled={!cookieInput.trim() || retryingAudio}
+                  className="px-5 py-2 text-sm font-semibold bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 disabled:opacity-50 transition-colors"
+                >
+                  {retryingAudio ? 'Завантажую...' : 'Повторити'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
