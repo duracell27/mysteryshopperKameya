@@ -4,15 +4,7 @@ export const HrScannersView: React.FC = () => (
   <div className="max-w-2xl mx-auto space-y-6">
     <div>
       <h1 className="text-2xl font-bold text-slate-800">Звітність по сканерах</h1>
-      <p className="text-sm text-slate-500 mt-1">Форма для підтвердження вечірньої відмітки</p>
-    </div>
-
-    {/* Alert banner */}
-    <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
-      <i className="fas fa-triangle-exclamation text-amber-500 mt-0.5 flex-shrink-0"></i>
-      <p className="text-sm text-amber-800 font-medium">
-        Лише для вечора. Це допоміжний інструмент для виняткових ситуацій, а не для щоденного використання.
-      </p>
+      <p className="text-sm text-slate-500 mt-1">Форма для підтвердження відмітки</p>
     </div>
 
     {/* Main card */}
@@ -31,7 +23,7 @@ export const HrScannersView: React.FC = () => (
 
       <div className="px-6 py-6 space-y-5">
         <p className="text-sm text-slate-600 leading-relaxed">
-          Якщо ви забули відмітитися ввечері, скористайтеся цією формою. Заповнення забере лише{' '}
+          Якщо ви забули відмітитися, скористайтеся цією формою. Заповнення забере лише{' '}
           <span className="font-semibold text-slate-800">3 хвилини</span> вашого часу.
         </p>
 
