@@ -124,6 +124,17 @@ const MODULE_NAV = [
       { path: '/secret-santa', label: 'Мій подарунок', icon: 'fa-gift', learningKey: null },
     ],
   },
+  {
+    key: 'hrReports' as const,
+    label: 'HR звітність',
+    icon: 'fa-file-lines',
+    paths: ['/hr-reports/scanners', '/hr-reports/sick-leave'],
+    defaultPath: '/hr-reports/scanners',
+    items: [
+      { path: '/hr-reports/scanners',   label: 'Звітність по сканерах', icon: 'fa-barcode',       learningKey: null },
+      { path: '/hr-reports/sick-leave', label: 'Лікарняні та довідки',  icon: 'fa-notes-medical', learningKey: null },
+    ],
+  },
 ] as const;
 
 type ModuleKey = typeof MODULE_NAV[number]['key'];
@@ -311,7 +322,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const location = useLocation();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const { canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta, learningAccess } = useAccess();
+  const { canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta, canHrReports, learningAccess } = useAccess();
 
   const accessMap: Record<ModuleKey, boolean> = {
     mysteryShop: canMysteryShop,
@@ -320,6 +331,7 @@ export const Layout: React.FC<LayoutProps> = ({
     shop:        canShop,
     library:     canLibrary,
     secretSanta: canSecretSanta,
+    hrReports:   canHrReports,
   };
 
   const visibleModules = MODULE_NAV.filter(m => accessMap[m.key]);

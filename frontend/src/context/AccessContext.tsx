@@ -11,6 +11,7 @@ export interface AccessRule {
     learning:    boolean;
     shop:        boolean;
     library:     boolean;
+    hrReports:   boolean;
   };
 }
 
@@ -55,6 +56,7 @@ interface AccessContextType {
   canShop:         boolean;
   canLibrary:      boolean;
   canSecretSanta:  boolean;
+  canHrReports:    boolean;
   learningAccess:  LearningAccess;
   isLoading:       boolean;
   matrix:          AccessRule[]    | null;
@@ -103,6 +105,7 @@ export const AccessProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const canLearning    = user?.isAdmin ? true : (rule?.modules.learning    ?? false);
   const canShop        = user?.isAdmin ? true : (rule?.modules.shop        ?? false);
   const canLibrary     = user?.isAdmin ? true : (rule?.modules.library ?? false);
+  const canHrReports   = user?.isAdmin ? true : (rule?.modules.hrReports ?? false);
   const canSecretSanta = user?.isAdmin
     ? (globalFeatures?.secretSantaAdmin ?? false)
     : (globalFeatures?.secretSanta ?? false);
@@ -115,7 +118,7 @@ export const AccessProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   return (
     <AccessContext.Provider value={{
-      canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta,
+      canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta, canHrReports,
       learningAccess, isLoading,
       matrix, learningMatrix, globalFeatures,
       refreshMatrix: fetchMatrix,

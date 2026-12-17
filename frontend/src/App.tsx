@@ -32,6 +32,8 @@ import { ChangePasswordModal } from './components/ChangePasswordModal';
 import { MyReportsView } from './components/employee/MyReportsView';
 import { SecretSantaView } from './components/SecretSantaView';
 import { AdminSecretSantaView } from './components/admin/AdminSecretSantaView';
+import { HrScannersView } from './components/hr/HrScannersView';
+import { HrSickLeaveView } from './components/hr/HrSickLeaveView';
 import { LoginPage } from './pages/LoginPage';
 import { Screen, SCREEN_PATHS, AIAnalysisResult, QuizQuestion } from './types';
 import { generateQuizQuestions } from './services/geminiService';
@@ -45,10 +47,11 @@ const LEARNING_PATHS     = new Set(['/learning', '/learning/start', '/learning/c
 const SHOP_PATHS         = new Set(['/shop', '/orders']);
 const LIBRARY_PATHS      = new Set(['/library', '/library/my-loans']);
 const SANTA_PATHS        = new Set(['/secret-santa']);
+const HR_REPORTS_PATHS   = new Set(['/hr-reports/scanners', '/hr-reports/sick-leave']);
 
 const AppContent: React.FC = () => {
   const { user, isLoading, logout, updatePoints } = useAuth();
-  const { canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta, isLoading: accessLoading } = useAccess();
+  const { canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta, canHrReports, isLoading: accessLoading } = useAccess();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdmin = user?.isAdmin ?? false;
@@ -174,6 +177,12 @@ const AppContent: React.FC = () => {
       if (canMysteryShop) return <Navigate to="/" replace />;
       if (canOnboarding)  return <Navigate to="/onboarding/14" replace />;
       if (canLearning)    return <Navigate to="/learning" replace />;
+    } else if (HR_REPORTS_PATHS.has(pathname) && !canHrReports) {
+      if (canMysteryShop) return <Navigate to="/" replace />;
+      if (canOnboarding)  return <Navigate to="/onboarding/14" replace />;
+      if (canLearning)    return <Navigate to="/learning" replace />;
+      if (canShop)        return <Navigate to="/shop" replace />;
+      if (canLibrary)     return <Navigate to="/library" replace />;
     }
   }
 
@@ -266,8 +275,10 @@ const AppContent: React.FC = () => {
           <Route path="/orders"            element={<MyOrdersView />} />
           <Route path="/library"           element={<LibraryView onRefresh={refreshUnreadCounts} />} />
           <Route path="/library/my-loans"  element={<MyLoansView />} />
-          <Route path="/secret-santa"      element={<SecretSantaView />} />
-          <Route path="*"                  element={<Navigate to="/" replace />} />
+          <Route path="/secret-santa"           element={<SecretSantaView />} />
+          <Route path="/hr-reports/scanners"    element={<HrScannersView />} />
+          <Route path="/hr-reports/sick-leave"  element={<HrSickLeaveView />} />
+          <Route path="*"                       element={<Navigate to="/" replace />} />
         </Routes>
       )}
 
