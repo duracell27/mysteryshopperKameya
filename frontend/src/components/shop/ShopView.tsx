@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 interface ShopViewProps {
   onPointsUpdate: (newPoints: number) => void;
   pointsOverride?: number;
+  previewOnly?: boolean;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -15,7 +16,7 @@ const STATUS_COLORS: Record<string, string> = {
   unavailable: 'bg-slate-100 text-slate-500',
 };
 
-export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverride }) => {
+export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverride, previewOnly = false }) => {
   const { user } = useAuth();
   const displayPoints = pointsOverride !== undefined ? pointsOverride : (user?.points ?? 0);
   const [products, setProducts] = useState<ShopProduct[]>([]);
@@ -137,7 +138,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverri
                       </div>
                       <button
                         disabled={disabled}
-                        onClick={() => tooCheap ? setCheapAlertProduct(product) : setConfirmProduct(product)}
+                        onClick={() => previewOnly ? setError('Це тестовий перегляд — реальне замовлення недоступне.') : tooCheap ? setCheapAlertProduct(product) : setConfirmProduct(product)}
                         className={`mt-2 w-full py-2 rounded-xl font-medium transition-colors ${
                           disabled
                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed'

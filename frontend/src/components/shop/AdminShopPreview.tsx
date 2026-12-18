@@ -70,7 +70,7 @@ export const AdminShopPreview: React.FC<AdminShopPreviewProps> = ({ onPointsUpda
         </button>
       </div>
 
-      <ShopView onPointsUpdate={onPointsUpdate} pointsOverride={points} />
+      <ShopView onPointsUpdate={onPointsUpdate} pointsOverride={points} previewOnly />
     </div>
   );
 };
