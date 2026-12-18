@@ -212,6 +212,9 @@ router.post('/orders', async (req: AuthRequest, res: Response) => {
     const user = await User.findById(req.user!.userId);
     if (!user) return res.status(404).json({ message: 'Користувача не знайдено' });
     if (user.points < product.price) return res.status(400).json({ message: 'Недостатньо балів' });
+    if (product.price * 2 < user.points) {
+      return res.status(400).json({ message: `Не можна обирати товар дешевший за половину вашого балансу. Сума мінімальної покупки — ${Math.ceil(user.points / 2)} балів.` });
+    }
 
     user.points -= product.price;
     await user.save();

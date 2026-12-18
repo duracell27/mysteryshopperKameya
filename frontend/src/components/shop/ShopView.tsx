@@ -22,6 +22,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverri
   const [loading, setLoading] = useState(true);
   const [catalogOnly, setCatalogOnly] = useState(false);
   const [confirmProduct, setConfirmProduct] = useState<ShopProduct | null>(null);
+  const [cheapAlertProduct, setCheapAlertProduct] = useState<ShopProduct | null>(null);
   const [ordering, setOrdering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -98,9 +99,12 @@ export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverri
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {products.map(product => {
+          {(() => {
+            const minPrice = Math.ceil(displayPoints / 2);
+            return products.map(product => {
             const outOfStock = product.quantity === 0;
             const noPoints   = displayPoints < product.price;
+            const tooCheap   = !alreadyOrdered && !outOfStock && !noPoints && product.price < minPrice;
             const disabled   = outOfStock || noPoints || alreadyOrdered;
             return (
               <div
@@ -133,7 +137,7 @@ export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverri
                       </div>
                       <button
                         disabled={disabled}
-                        onClick={() => setConfirmProduct(product)}
+                        onClick={() => tooCheap ? setCheapAlertProduct(product) : setConfirmProduct(product)}
                         className={`mt-2 w-full py-2 rounded-xl font-medium transition-colors ${
                           disabled
                             ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
@@ -148,7 +152,8 @@ export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverri
                 </div>
               </div>
             );
-          })}
+          });
+          })()}
         </div>
       )}
 
@@ -186,6 +191,29 @@ export const ShopView: React.FC<ShopViewProps> = ({ onPointsUpdate, pointsOverri
               </button>
             </div>
           </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Too-cheap alert modal */}
+      {cheapAlertProduct && createPortal(
+        <div className="fixed inset-0 z-[200] overflow-y-auto">
+          <div className="flex min-h-full items-center justify-center p-4 bg-black/50">
+            <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+              <h3 className="text-xl font-bold text-slate-800">Не можна придбати</h3>
+              <p className="text-slate-600">
+                Цей товар коштує <strong>{cheapAlertProduct.price} балів</strong>, що менше половини вашого балансу.<br /><br />
+                Сума мінімальної покупки для вас —{' '}
+                <strong className="text-kameya-burgundy">{Math.ceil(displayPoints / 2)} балів</strong>.
+              </p>
+              <button
+                onClick={() => setCheapAlertProduct(null)}
+                className="w-full py-2 rounded-xl bg-kameya-burgundy text-white font-medium hover:bg-kameya-burgundy/90 transition-colors"
+              >
+                Зрозуміло
+              </button>
+            </div>
           </div>
         </div>,
         document.body
