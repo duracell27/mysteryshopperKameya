@@ -25,6 +25,9 @@ export const AudioRecordingsPanel: React.FC<AudioRecordingsPanelProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [showCookiePrompt, setShowCookiePrompt] = useState(false);
+  const [cookieInput, setCookieInput] = useState('');
+  const [pendingUrl, setPendingUrl] = useState<string | null>(null);
 
   const label = buildAudioLabel(employeeName, month, year);
 
@@ -44,19 +47,34 @@ export const AudioRecordingsPanel: React.FC<AudioRecordingsPanelProps> = ({
     }
   };
 
-  const handleAddUrl = async () => {
-    if (!urlInput.trim()) return;
+  const handleAddUrl = async (cookieValue?: string) => {
+    const url = cookieValue ? (pendingUrl ?? urlInput.trim()) : urlInput.trim();
+    if (!url) return;
     setError(null);
     setLoading(true);
     try {
-      const updated = await addAudioByUrl(reportId, urlInput.trim(), label);
+      const cookie = cookieValue ? `ci_session=${cookieValue.trim()}` : undefined;
+      const updated = await addAudioByUrl(reportId, url, label, cookie);
       onUpdate(updated.audioRecordings ?? []);
       setUrlInput('');
+      setPendingUrl(null);
+      setShowCookiePrompt(false);
+      setCookieInput('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Помилка завантаження');
+      const msg = err instanceof Error ? err.message : 'Помилка завантаження';
+      if (!cookieValue) {
+        setPendingUrl(url);
+        setShowCookiePrompt(true);
+      }
+      setError(msg);
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleCookieRetry = async () => {
+    if (!cookieInput.trim() || !pendingUrl) return;
+    await handleAddUrl(cookieInput);
   };
 
   const handleDelete = async (audioId: string) => {
@@ -159,6 +177,43 @@ export const AudioRecordingsPanel: React.FC<AudioRecordingsPanelProps> = ({
         </div>
       )}
 
+      {/* Cookie prompt after URL failure */}
+      {showCookiePrompt && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-3 space-y-2">
+          <p className="text-xs text-amber-800">
+            <strong>Файл захищений авторизацією.</strong> Вставте значення cookie{' '}
+            <code className="bg-amber-100 px-1 rounded">ci_session</code> з браузера (
+            <strong>F12 → Application → Cookies → anketa.mtp-global.com</strong>):
+          </p>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Значення ci_session..."
+              value={cookieInput}
+              onChange={e => setCookieInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') void handleCookieRetry(); }}
+              disabled={loading}
+              className="flex-1 text-xs px-3 py-2 bg-white border border-amber-300 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/40 disabled:opacity-50"
+            />
+            <button
+              onClick={() => void handleCookieRetry()}
+              disabled={loading || !cookieInput.trim()}
+              className="px-3 py-2 bg-amber-500 text-white text-xs font-semibold rounded-lg hover:opacity-90 disabled:opacity-40 transition-opacity whitespace-nowrap"
+            >
+              {loading ? <i className="fas fa-spinner fa-spin" /> : 'Повторити'}
+            </button>
+            <button
+              onClick={() => { setShowCookiePrompt(false); setCookieInput(''); setPendingUrl(null); setError(null); }}
+              disabled={loading}
+              className="px-2 py-2 text-slate-400 hover:text-slate-600 disabled:opacity-40 transition-colors"
+              title="Скасувати"
+            >
+              <i className="fas fa-times text-xs" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Upload controls */}
       <input
         ref={fileInputRef}
@@ -180,7 +235,7 @@ export const AudioRecordingsPanel: React.FC<AudioRecordingsPanelProps> = ({
           className="flex-1 text-sm px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/30 focus:border-kameya-burgundy disabled:opacity-50 transition-colors"
         />
         <button
-          onClick={handleAddUrl}
+          onClick={() => void handleAddUrl()}
           disabled={loading || !urlInput.trim()}
           className="px-4 py-2 bg-kameya-burgundy text-white text-sm font-semibold rounded-xl hover:opacity-90 disabled:opacity-40 transition-opacity"
         >
