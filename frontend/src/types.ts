@@ -229,18 +229,20 @@ export interface BadgeAward {
   manual?: boolean;
 }
 
-export type NotificationType = 'reflection_submitted' | 'plan_generated' | 'plan_completed';
+export type NotificationType = 'reflection_submitted' | 'plan_generated' | 'plan_completed' | 'hr_form_opened';
+export type HrFormType = 'scanner' | 'sick_leave';
 export type SystemLogType = 'login_success' | 'login_failed' | 'password_changed';
 
 export interface AdminNotification {
   _id: string;
   type: NotificationType;
   userId: string;
-  reportId: string;
+  reportId?: string;
   userName: string;
   reportFileName: string;
   isOnTime: boolean | null;
   isRead: boolean;
+  formType?: HrFormType;
   createdAt: string;
 }
 

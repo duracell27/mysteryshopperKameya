@@ -1,7 +1,8 @@
 import { Router, Response } from 'express';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
-import { Notification } from '../models/Notification';
+import { Notification, HrFormType } from '../models/Notification';
 import { SystemLog } from '../models/SystemLog';
+import { User } from '../models/User';
 
 const router = Router();
 router.use(authMiddleware);
@@ -13,6 +14,31 @@ function requireAdmin(req: AuthRequest, res: Response): boolean {
   }
   return true;
 }
+
+// HR form open log — any authenticated user
+router.post('/hr-form', async (req: AuthRequest, res: Response) => {
+  const { formType } = req.body as { formType?: HrFormType };
+  if (!formType || !['scanner', 'sick_leave'].includes(formType)) {
+    return res.status(400).json({ message: 'Невірний тип форми' });
+  }
+  if (!req.user) return res.status(401).json({ message: 'Не авторизовано' });
+  try {
+    const user = await User.findById(req.user.userId).lean();
+    const userName = (user as any)?.name || 'Невідомий';
+    await Notification.create({
+      type: 'hr_form_opened',
+      userId: req.user.userId,
+      userName,
+      formType,
+      reportFileName: '',
+      isOnTime: null,
+    });
+    return res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error('hr-form notification error:', error);
+    return res.status(500).json({ message: 'Помилка сервера' });
+  }
+});
 
 // Specific routes before wildcard routes to avoid Express matching collisions
 

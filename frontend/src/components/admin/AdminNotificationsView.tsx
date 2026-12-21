@@ -3,6 +3,11 @@ import { AdminNotification } from '../../types';
 import { getNotifications, markNotificationRead, markAllNotificationsRead } from '../../services/notificationsService';
 import { timeAgo, formatAbsDateTime } from '../../utils/dateFormatter';
 
+const HR_FORM_LABEL: Record<string, string> = {
+  scanner:   'Запізнення (сканери)',
+  sick_leave: 'Лікарняний',
+};
+
 const TYPE_CONFIG = {
   reflection_submitted: {
     icon: 'fa-comment-dots',
@@ -21,6 +26,12 @@ const TYPE_CONFIG = {
     color: 'text-green-500',
     bg: 'bg-green-100',
     verb: 'завершив(ла) план навчання до звіту',
+  },
+  hr_form_opened: {
+    icon: 'fa-file-medical',
+    color: 'text-purple-500',
+    bg: 'bg-purple-100',
+    verb: 'відкрив(ла) HR-форму',
   },
 } as const;
 
@@ -92,6 +103,19 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
     }
   };
 
+  const handleMarkRead = async (n: AdminNotification) => {
+    if (n.isRead) return;
+    try {
+      await markNotificationRead(n._id);
+      setNotifications(prev =>
+        prev.map(x => x._id === n._id ? { ...x, isRead: true } : x)
+      );
+      onMarkReadDecrement();
+    } catch {
+      // ignore
+    }
+  };
+
   const handleView = async (n: AdminNotification) => {
     if (!n.isRead) {
       try {
@@ -104,7 +128,9 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
         // non-blocking — navigate regardless
       }
     }
-    onViewReport(n.reportId, n.type === 'reflection_submitted' ? 'reflection' : undefined);
+    if (n.reportId) {
+      onViewReport(n.reportId, n.type === 'reflection_submitted' ? 'reflection' : undefined);
+    }
   };
 
   const hasUnread = notifications.some(n => !n.isRead);
@@ -199,13 +225,20 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-800">
                       <span className="font-semibold">{n.userName}</span>
-                      {' '}{cfg.verb}{' '}
-                      <span className="font-medium text-slate-600">{n.reportFileName || 'звіт'}</span>
+                      {' '}{cfg.verb}
+                      {n.type !== 'hr_form_opened' && (
+                        <>{' '}<span className="font-medium text-slate-600">{n.reportFileName || 'звіт'}</span></>
+                      )}
                     </p>
                     <div className="flex items-center gap-3 mt-1 flex-wrap">
                       <span className="text-xs text-slate-400" title={formatAbsDateTime(n.createdAt)}>
                         {timeAgo(n.createdAt)}
                       </span>
+                      {n.type === 'hr_form_opened' && n.formType && (
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                          {HR_FORM_LABEL[n.formType] ?? n.formType}
+                        </span>
+                      )}
                       {n.isOnTime !== null && (
                         <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                           n.isOnTime ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-700'
@@ -218,12 +251,23 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
                       )}
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleView(n)}
-                    className="flex-shrink-0 px-4 py-2 rounded-lg bg-kameya-burgundy text-white text-xs font-semibold hover:opacity-90 transition-opacity"
-                  >
-                    Переглянути
-                  </button>
+                  {n.type === 'hr_form_opened' ? (
+                    !n.isRead && (
+                      <button
+                        onClick={() => handleMarkRead(n)}
+                        className="flex-shrink-0 px-4 py-2 rounded-lg border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 transition-colors"
+                      >
+                        Позначити
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      onClick={() => handleView(n)}
+                      className="flex-shrink-0 px-4 py-2 rounded-lg bg-kameya-burgundy text-white text-xs font-semibold hover:opacity-90 transition-opacity"
+                    >
+                      Переглянути
+                    </button>
+                  )}
                 </div>
               );
             })}

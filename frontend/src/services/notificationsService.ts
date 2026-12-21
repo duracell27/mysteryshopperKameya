@@ -1,5 +1,13 @@
-import { AdminNotification, SystemLogEntry } from '../types';
+import { AdminNotification, SystemLogEntry, HrFormType } from '../types';
 import { apiFetch } from './apiFetch';
+
+export const logHrFormOpened = async (formType: HrFormType): Promise<void> => {
+  await apiFetch('/api/notifications/hr-form', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ formType }),
+  });
+};
 
 export const getNotifications = async (
   skip = 0,
