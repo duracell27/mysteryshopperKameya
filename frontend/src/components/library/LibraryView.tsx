@@ -30,13 +30,13 @@ const BookCard: React.FC<{
   return (
     <button
       onClick={onClick}
-      className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden flex flex-col w-[140px] flex-shrink-0 text-left hover:shadow-md hover:border-kameya-burgundy/30 transition-all"
+      className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden flex flex-col w-full text-left hover:shadow-md hover:border-kameya-burgundy/30 transition-all"
     >
       <div className="relative">
         {book.coverUrl ? (
-          <img src={book.coverUrl} alt={book.title} className="w-full h-[180px] object-cover" />
+          <img src={book.coverUrl} alt={book.title} className="w-full aspect-[2/3] object-cover" />
         ) : (
-          <div className="w-full h-[180px] bg-slate-50 flex items-center justify-center">
+          <div className="w-full aspect-[2/3] bg-slate-50 flex items-center justify-center">
             <i className="fas fa-book text-3xl text-slate-200"></i>
           </div>
         )}
@@ -395,8 +395,8 @@ export const LibraryView: React.FC<{ onRefresh?: () => void }> = ({ onRefresh })
               <h2 className="text-base font-bold text-white bg-kameya-burgundy px-5 py-3 rounded-t-2xl tracking-wide">
                 {section.name}
               </h2>
-              <div className="rounded-b-2xl bg-white p-4 overflow-x-auto">
-                <div className="flex gap-3 pb-1">
+              <div className="rounded-b-2xl bg-white p-3 sm:p-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                   {section.books.map(book => (
                     <BookCard
                       key={book._id}
