@@ -339,14 +339,14 @@ export const LibraryView: React.FC<{ onRefresh?: () => void }> = ({ onRefresh })
         />
       )}
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <h1 className="text-2xl font-bold text-slate-800 flex-shrink-0">Бібліотека</h1>
         <input
           type="text"
           placeholder="Пошук за назвою або автором..."
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-1.5 text-sm flex-1 focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50"
+          className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:flex-1 focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50"
         />
       </div>
 

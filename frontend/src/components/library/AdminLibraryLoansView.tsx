@@ -424,21 +424,21 @@ export const AdminLibraryLoansView: React.FC<{ onRefresh?: () => void }> = ({ on
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-2xl font-bold text-slate-800">Бібліотека — Запити</h1>
         <button
           onClick={openCreateModal}
-          className="flex items-center gap-2 bg-kameya-burgundy text-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-kameya-burgundy/90">
+          className="flex items-center justify-center gap-2 bg-kameya-burgundy text-white px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-kameya-burgundy/90">
           <i className="fas fa-plus"></i> Забронювати книгу
         </button>
       </div>
 
       {/* Фільтри */}
-      <div className="flex flex-wrap gap-3 items-center">
+      <div className="flex flex-col sm:flex-row gap-2">
         <input type="text" placeholder="Пошук..." value={search} onChange={e => setSearch(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-2 text-sm flex-1 min-w-[160px] focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50" />
+          className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:flex-1 focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50" />
         <select value={status} onChange={e => setStatus(e.target.value)}
-          className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50">
+          className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:w-auto focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50">
           <option value="all">Всі статуси</option>
           <option value="pending">Замовлені</option>
           <option value="active">На руках</option>
@@ -478,115 +478,116 @@ export const AdminLibraryLoansView: React.FC<{ onRefresh?: () => void }> = ({ on
                   : 'bg-white border-slate-100'
               }`}>
                 {book.coverUrl
-                  ? <img src={book.coverUrl} alt="" className="w-24 object-cover flex-shrink-0 self-stretch" />
-                  : <div className="w-24 bg-slate-100 flex items-center justify-center flex-shrink-0"><i className="fas fa-book text-slate-300 text-2xl"></i></div>
+                  ? <img src={book.coverUrl} alt="" className="w-20 sm:w-24 object-cover flex-shrink-0 self-stretch" />
+                  : <div className="w-20 sm:w-24 bg-slate-100 flex items-center justify-center flex-shrink-0"><i className="fas fa-book text-slate-300 text-2xl"></i></div>
                 }
-                <div className="flex items-start gap-4 p-4 flex-1 min-w-0">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <p className="font-semibold text-slate-800 text-sm">{book.title}</p>
+                <div className="flex flex-col p-3 sm:p-4 flex-1 min-w-0 gap-2">
+                  {/* Верхній рядок: інфо + статус */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-slate-800 text-sm leading-snug">{book.title}</p>
+                      <p className="text-xs text-slate-500 truncate">{book.author}</p>
+                      <p className="text-xs font-medium text-slate-700 mt-1">
+                        <i className="fas fa-user text-slate-400 mr-1"></i>{user.name}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {user.phone}
+                        {user.division && user.group && (
+                          <span> · {getGroupLabel(user.division, user.group)}</span>
+                        )}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500">{book.author}</p>
-                    <p className="text-xs text-slate-600 mt-1">
-                      <i className="fas fa-user text-slate-400 mr-1"></i>
-                      {user.name} · {user.phone}
-                      {user.division && user.group && (
-                        <span className="text-slate-400"> · {getGroupLabel(user.division, user.group)}</span>
-                      )}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 mt-1 text-xs text-slate-400">
-                      <span>Запит: {new Date(loan.requestedAt).toLocaleDateString('uk-UA')}</span>
-                      {loan.deliveredAt && <span>· Видано: {new Date(loan.deliveredAt).toLocaleDateString('uk-UA')}</span>}
-                      {loan.dueDate     && <span>· До: {new Date(loan.dueDate).toLocaleDateString('uk-UA')}</span>}
-                      {loan.returnedAt  && (
-                        <span>· Повернено: {new Date(loan.returnedAt).toLocaleDateString('uk-UA')}
-                          {loan.deliveredAt && (() => {
-                            const days = Math.max(1, Math.round(
-                              (new Date(loan.returnedAt!).getTime() - new Date(loan.deliveredAt!).getTime()) / (1000*60*60*24)
-                            ));
-                            return <span className="text-slate-300"> · {days} дн.</span>;
-                          })()}
-                        </span>
-                      )}
-                    </div>
-                    {loan.review && (
-                      <div className="mt-1.5 bg-slate-50 rounded-lg px-2.5 py-2 text-xs text-slate-600 leading-relaxed border-l-2 border-kameya-burgundy/30">
-                        <span className="font-medium text-slate-500 mr-1">Відгук:</span>{loan.review}
-                      </div>
-                    )}
-                  </div>
-                  {/* Дії */}
-                  <div className="flex flex-col items-end justify-between flex-shrink-0 self-stretch">
-                    <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex flex-col items-end gap-1 flex-shrink-0">
                       {loan.rating && (
-                        <div className="flex items-center gap-0.5 text-base font-bold text-slate-700">
+                        <div className="flex items-center gap-0.5 text-sm font-bold text-slate-700">
                           <span className="text-yellow-400">★</span>
                           <span>{loan.rating}/10</span>
                         </div>
                       )}
-                      <div className="flex flex-col items-end gap-1">
-                        <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLOR[loan.status]}`}>
-                            {STATUS_LABEL[loan.status]}
-                          </span>
-                          {loan.status === 'active' && <DueBadge dueDate={loan.dueDate} />}
-                          {loan.status === 'active' && loan.warningDay27Sent && (
-                            <span title="СМС за 3 дні до закінчення надіслано" className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 text-green-600 flex items-center gap-0.5">
-                              <i className="fas fa-comment-sms text-[9px]"></i> 27д
-                            </span>
-                          )}
-                          {loan.status === 'active' && loan.warningDay31Sent && (
-                            <span title="СМС про прострочення надіслано" className="text-[10px] px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 flex items-center gap-0.5">
-                              <i className="fas fa-comment-sms text-[9px]"></i> 31д
-                            </span>
-                          )}
-                        </div>
-                        {loan.status === 'returned' && loan.returnedAt && loan.dueDate && (
-                          new Date(loan.returnedAt) <= new Date(loan.dueDate) ? (
-                            <span className="text-[10px] font-medium text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full">Вчасно</span>
-                          ) : (
-                            <span className="text-[10px] font-medium text-red-600 bg-red-50 px-1.5 py-0.5 rounded-full">Із запізненням</span>
-                          )
-                        )}
-                      </div>
+                      <span className={`text-xs px-2 py-0.5 rounded-full whitespace-nowrap ${STATUS_COLOR[loan.status]}`}>
+                        {STATUS_LABEL[loan.status]}
+                      </span>
+                      {loan.status === 'active' && <DueBadge dueDate={loan.dueDate} />}
+                      {loan.status === 'active' && loan.warningDay27Sent && (
+                        <span title="СМС за 3 дні до закінчення надіслано" className="text-[10px] px-1.5 py-0.5 rounded bg-green-50 text-green-600 flex items-center gap-0.5">
+                          <i className="fas fa-comment-sms text-[9px]"></i> 27д
+                        </span>
+                      )}
+                      {loan.status === 'active' && loan.warningDay31Sent && (
+                        <span title="СМС про прострочення надіслано" className="text-[10px] px-1.5 py-0.5 rounded bg-orange-50 text-orange-600 flex items-center gap-0.5">
+                          <i className="fas fa-comment-sms text-[9px]"></i> 31д
+                        </span>
+                      )}
+                      {loan.status === 'returned' && loan.returnedAt && loan.dueDate && (
+                        new Date(loan.returnedAt) <= new Date(loan.dueDate) ? (
+                          <span className="text-[10px] font-medium text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full whitespace-nowrap">Вчасно</span>
+                        ) : (
+                          <span className="text-[10px] font-medium text-red-600 bg-red-50 px-1.5 py-0.5 rounded-full whitespace-nowrap">Із запізненням</span>
+                        )
+                      )}
                     </div>
-                    {loan.status === 'pending' && (
-                      <div className="flex flex-col gap-1.5 w-full">
-                        <button disabled={!!acting} onClick={() => act(loan._id, () => deliverLoan(loan._id), 'Книгу відправлено!')}
-                          className="w-full bg-kameya-burgundy text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-kameya-burgundy/90 disabled:opacity-50">
-                          {acting === loan._id ? <i className="fas fa-spinner fa-spin"></i> : 'Відправити'}
-                        </button>
-                        <button disabled={!!acting} onClick={() => act(loan._id, () => cancelLoan(loan._id), 'Запит скасовано')}
-                          className="w-full border border-kameya-burgundy text-kameya-burgundy px-3 py-1.5 rounded-lg text-xs hover:bg-kameya-burgundy/5 disabled:opacity-50">
-                          Скасувати
-                        </button>
-                      </div>
+                  </div>
+                  {/* Дати */}
+                  <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-slate-400">
+                    <span>Запит: {new Date(loan.requestedAt).toLocaleDateString('uk-UA')}</span>
+                    {loan.deliveredAt && <span>· Видано: {new Date(loan.deliveredAt).toLocaleDateString('uk-UA')}</span>}
+                    {loan.dueDate     && <span>· До: {new Date(loan.dueDate).toLocaleDateString('uk-UA')}</span>}
+                    {loan.returnedAt  && (
+                      <span>· Повернено: {new Date(loan.returnedAt).toLocaleDateString('uk-UA')}
+                        {loan.deliveredAt && (() => {
+                          const days = Math.max(1, Math.round(
+                            (new Date(loan.returnedAt!).getTime() - new Date(loan.deliveredAt!).getTime()) / (1000*60*60*24)
+                          ));
+                          return <span className="text-slate-300"> · {days} дн.</span>;
+                        })()}
+                      </span>
                     )}
-                    {loan.status === 'active' && (
-                      <div className="flex flex-col gap-1.5 w-full">
-                        <button disabled={!!acting} onClick={() => { setExtendDays('7'); setExtendModal(loan); }}
-                          className="w-full bg-kameya-burgundy text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-kameya-burgundy/90 disabled:opacity-50 whitespace-nowrap">
-                          Продовжити термін
-                        </button>
-                        <button disabled={!!acting} onClick={() => setForceCancelModal(loan)}
-                          className="w-full border border-kameya-burgundy text-kameya-burgundy px-3 py-1.5 rounded-lg text-xs hover:bg-kameya-burgundy/5 disabled:opacity-50 whitespace-nowrap">
-                          Скасувати позику
-                        </button>
-                      </div>
-                    )}
-                    {loan.status === 'return_pending' && (
-                      <button disabled={!!acting} onClick={() => act(loan._id, () => confirmReturn(loan._id), 'Повернення підтверджено!')}
-                        className="bg-kameya-burgundy text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-kameya-burgundy/90 disabled:opacity-50">
-                        {acting === loan._id ? <i className="fas fa-spinner fa-spin"></i> : 'Отримана'}
+                  </div>
+                  {/* Відгук */}
+                  {loan.review && (
+                    <div className="bg-slate-50 rounded-lg px-2.5 py-2 text-xs text-slate-600 leading-relaxed border-l-2 border-kameya-burgundy/30">
+                      <span className="font-medium text-slate-500 mr-1">Відгук:</span>{loan.review}
+                    </div>
+                  )}
+                  {/* Кнопки дій — повний рядок внизу */}
+                  {loan.status === 'pending' && (
+                    <div className="flex gap-2">
+                      <button disabled={!!acting} onClick={() => act(loan._id, () => deliverLoan(loan._id), 'Книгу відправлено!')}
+                        className="flex-1 bg-kameya-burgundy text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-kameya-burgundy/90 disabled:opacity-50 flex items-center justify-center">
+                        {acting === loan._id ? <i className="fas fa-spinner fa-spin"></i> : 'Відправити'}
                       </button>
-                    )}
-                    {(loan.status === 'cancelled' || loan.status === 'returned') && (
+                      <button disabled={!!acting} onClick={() => act(loan._id, () => cancelLoan(loan._id), 'Запит скасовано')}
+                        className="flex-1 border border-kameya-burgundy text-kameya-burgundy px-3 py-1.5 rounded-lg text-xs hover:bg-kameya-burgundy/5 disabled:opacity-50">
+                        Скасувати
+                      </button>
+                    </div>
+                  )}
+                  {loan.status === 'active' && (
+                    <div className="flex gap-2">
+                      <button disabled={!!acting} onClick={() => { setExtendDays('7'); setExtendModal(loan); }}
+                        className="flex-1 bg-kameya-burgundy text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-kameya-burgundy/90 disabled:opacity-50">
+                        Продовжити термін
+                      </button>
+                      <button disabled={!!acting} onClick={() => setForceCancelModal(loan)}
+                        className="flex-1 border border-kameya-burgundy text-kameya-burgundy px-3 py-1.5 rounded-lg text-xs hover:bg-kameya-burgundy/5 disabled:opacity-50">
+                        Скасувати позику
+                      </button>
+                    </div>
+                  )}
+                  {loan.status === 'return_pending' && (
+                    <button disabled={!!acting} onClick={() => act(loan._id, () => confirmReturn(loan._id), 'Повернення підтверджено!')}
+                      className="w-full bg-kameya-burgundy text-white px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-kameya-burgundy/90 disabled:opacity-50 flex items-center justify-center gap-2">
+                      {acting === loan._id ? <i className="fas fa-spinner fa-spin"></i> : 'Отримана'}
+                    </button>
+                  )}
+                  {(loan.status === 'cancelled' || loan.status === 'returned') && (
+                    <div className="flex justify-end">
                       <button disabled={!!acting} onClick={() => { if (window.confirm('Видалити цей запис? Дію не можна скасувати.')) act(loan._id, () => deleteLoan(loan._id), 'Запис видалено'); }}
                         className="w-7 h-7 flex items-center justify-center rounded-full text-slate-300 hover:text-red-400 hover:bg-red-50 disabled:opacity-50 transition-colors">
                         {acting === loan._id ? <i className="fas fa-spinner fa-spin text-xs"></i> : <i className="fas fa-trash text-xs"></i>}
                       </button>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
               </React.Fragment>
