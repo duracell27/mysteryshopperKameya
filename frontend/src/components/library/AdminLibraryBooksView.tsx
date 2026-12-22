@@ -231,10 +231,10 @@ export const AdminLibraryBooksView: React.FC = () => {
         </div>
       )}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <h1 className="text-2xl font-bold text-slate-800">Бібліотека — Каталог</h1>
         <button onClick={tab === 'books' ? openBookCreate : () => { setGenreName(''); setGenreModal({ mode: 'create' }); }}
-          className="bg-kameya-burgundy text-white px-4 py-2 rounded-xl text-sm font-medium hover:bg-kameya-burgundy/90 flex items-center space-x-2">
+          className="bg-kameya-burgundy text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:bg-kameya-burgundy/90 flex items-center justify-center gap-2">
           <i className="fas fa-plus"></i>
           <span>{tab === 'books' ? 'Додати книгу' : 'Додати жанр'}</span>
         </button>
@@ -254,11 +254,11 @@ export const AdminLibraryBooksView: React.FC = () => {
 
       {tab === 'books' && (
         <>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input type="text" placeholder="Пошук..." value={search} onChange={e => setSearch(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm flex-1 min-w-[180px] focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50" />
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:flex-1 focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50" />
             <select value={filterGenre} onChange={e => setFilterGenre(e.target.value)}
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50">
+              className="border border-slate-300 rounded-lg px-3 py-2 text-sm w-full sm:w-auto focus:outline-none focus:ring-2 focus:ring-kameya-burgundy/50">
               <option value="">Всі жанри</option>
               {genres.map(g => <option key={g._id} value={g._id}>{g.name}</option>)}
             </select>
@@ -267,75 +267,55 @@ export const AdminLibraryBooksView: React.FC = () => {
           {loading ? (
             <div className="flex justify-center py-8"><i className="fas fa-spinner fa-spin text-xl text-kameya-burgundy"></i></div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm border-separate border-spacing-y-1">
-                <thead>
-                  <tr className="text-left text-kameya-burgundy bg-kameya-burgundy/10">
-                    <th className="pb-2 pt-2 pl-1.5 font-medium rounded-l-xl">Книга</th>
-                    <th className="pb-2 pt-2 font-medium">Жанр</th>
-                    <th className="pb-2 pt-2 font-medium">Рейтинг</th>
-                    <th className="pb-2 pt-2 font-medium">Статус</th>
-                    <th className="pb-2 pt-2 pr-4 font-medium rounded-r-xl">Дії</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {books.map((book, idx) => (
-                    <tr key={book._id} className="bg-white hover:bg-kameya-burgundy/[0.06] transition-colors">
-                      <td className="py-1.5 pl-1.5 pr-4 rounded-l-xl">
-                        <div className="flex items-center space-x-3">
-                          {book.coverUrl
-                            ? <img src={book.coverUrl} alt="" className="w-12 h-16 object-cover rounded" />
-                            : <div className="w-12 h-16 bg-slate-100 rounded flex items-center justify-center"><i className="fas fa-book text-slate-300 text-xs"></i></div>
-                          }
-                          <div>
-                            <p className="font-medium text-slate-800">{book.title}</p>
-                            <p className="text-xs text-slate-500">{book.author}</p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4 text-slate-600">{genreName_of(book)}</td>
-                      <td className="py-3 pr-4 whitespace-nowrap">
-                        {book.ratingsCount > 0
-                          ? <span className="text-yellow-500">★ {book.avgRating.toFixed(1)} <span className="text-slate-400 text-xs">({book.ratingsCount})</span></span>
-                          : <span className="text-slate-400 text-xs">—</span>
-                        }
-                      </td>
-                      <td className="py-3 pr-4">
+            <div className="space-y-2">
+              {books.map(book => (
+                <div key={book._id} className={`bg-white rounded-xl border border-slate-100 flex overflow-hidden transition-colors hover:bg-kameya-burgundy/[0.03] ${book.isActive === false ? 'opacity-60' : ''}`}>
+                  {book.coverUrl
+                    ? <img src={book.coverUrl} alt="" className="w-14 object-cover flex-shrink-0 self-stretch" />
+                    : <div className="w-14 bg-slate-100 flex items-center justify-center flex-shrink-0"><i className="fas fa-book text-slate-300 text-sm"></i></div>
+                  }
+                  <div className="flex flex-1 min-w-0 p-3 items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-slate-800 text-sm leading-snug">{book.title}</p>
+                      <p className="text-xs text-slate-500 truncate">{book.author}</p>
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        {genreName_of(book) && (
+                          <span className="text-xs text-slate-400">{genreName_of(book)}</span>
+                        )}
+                        {book.ratingsCount > 0 && (
+                          <span className="text-xs text-yellow-500 font-medium">
+                            ★ {book.avgRating.toFixed(1)} <span className="text-slate-400">({book.ratingsCount})</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                      {book.isActive === false
+                        ? <span className="bg-slate-100 text-slate-400 text-xs px-2 py-0.5 rounded-full whitespace-nowrap">Деактивована</span>
+                        : book.isBorrowed
+                          ? <span className="bg-orange-100 text-orange-700 text-xs px-2 py-0.5 rounded-full whitespace-nowrap">
+                              Зайнята{book.dueDate && ` до ${new Date(book.dueDate).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' })}`}
+                            </span>
+                          : <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">Вільна</span>
+                      }
+                      <div className="flex items-center gap-3">
+                        <button onClick={() => openBookEdit(book)}
+                          className="text-slate-400 hover:text-kameya-burgundy transition-colors" title="Редагувати">
+                          <i className="fas fa-pen text-xs"></i>
+                        </button>
                         {book.isActive === false
-                          ? <span className="bg-slate-100 text-slate-400 text-xs px-2 py-0.5 rounded-full">Деактивована</span>
-                          : book.isBorrowed
-                            ? <span className="bg-orange-100 text-orange-700 text-xs px-2 py-1 rounded-full inline-flex flex-col items-center leading-tight">
-                                <span>Зайнята</span>
-                                {book.dueDate && <span className="opacity-75">до {new Date(book.dueDate).toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' })}</span>}
-                              </span>
-                            : <span className="bg-green-100 text-green-700 text-xs px-2 py-0.5 rounded-full">Вільна</span>
+                          ? <button onClick={() => handleRestore(book._id)}
+                              className="text-xs text-slate-400 hover:text-green-600 transition-colors">Відновити</button>
+                          : <button onClick={() => handleDeactivate(book._id)}
+                              className="text-slate-400 hover:text-red-500 transition-colors" title="Деактивувати">
+                              <i className="fas fa-eye-slash text-xs"></i>
+                            </button>
                         }
-                      </td>
-                      <td className="py-3 pr-4 rounded-r-xl">
-                        <div className="flex space-x-2">
-                          <button onClick={() => openBookEdit(book)}
-                            className="text-slate-500 hover:text-kameya-burgundy transition-colors" title="Редагувати">
-                            <i className="fas fa-pen text-xs"></i>
-                          </button>
-                          {book.isActive === false
-                            ? (
-                              <button onClick={() => handleRestore(book._id)}
-                                className="text-slate-500 hover:text-green-600 transition-colors text-xs" title="Відновити">
-                                Відновити
-                              </button>
-                            ) : (
-                              <button onClick={() => handleDeactivate(book._id)}
-                                className="text-slate-500 hover:text-red-500 transition-colors" title="Деактивувати">
-                                <i className="fas fa-eye-slash text-xs"></i>
-                              </button>
-                            )
-                          }
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
               {books.length === 0 && <p className="text-center py-8 text-slate-400 text-sm">Книг не знайдено</p>}
             </div>
           )}
