@@ -321,6 +321,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   const { canMysteryShop, canOnboarding, canLearning, canShop, canLibrary, canSecretSanta, canHrReports, learningAccess } = useAccess();
 
@@ -342,6 +343,7 @@ export const Layout: React.FC<LayoutProps> = ({
   const isAdminReportsActive    = ['/admin/reports'].some(p => location.pathname.startsWith(p));
   const isAdminLibraryActive    = location.pathname.startsWith('/admin/library');
   const isAdminSantaActive      = location.pathname.startsWith('/admin/secret-santa');
+  const isAdminInMore           = isAdminTeamActive || location.pathname === '/admin/access' || isAdminOnboardingActive || isAdminShopActive || isAdminSantaActive;
 
   const getActiveModule = (): ModuleKey | null => {
     const found = visibleModules.find(m =>
@@ -387,6 +389,8 @@ export const Layout: React.FC<LayoutProps> = ({
     if (userMenuOpen) document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [userMenuOpen]);
+
+  useEffect(() => { setMobileMoreOpen(false); }, [location.pathname]);
 
   const isActive = (path: string) => location.pathname === path;
 
@@ -714,29 +718,37 @@ export const Layout: React.FC<LayoutProps> = ({
       {/* Мобільна нижня навігація */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around p-2 z-50">
         {isAdmin ? (
-          [
-            { path: '/admin',               icon: 'fa-house',          active: isActive('/admin') },
-            { path: '/admin/users',          icon: 'fa-users',          active: isAdminTeamActive },
-            { path: '/admin/reports',        icon: 'fa-chart-bar',      active: isAdminReportsActive },
-            { path: '/admin/notifications',  icon: 'fa-bell',           active: isActive('/admin/notifications'), badge: notificationsUnread },
-            { path: '/admin/onboarding/trainees', icon: 'fa-user-clock', active: isAdminOnboardingActive },
-            ...(canSecretSanta ? [{ path: '/admin/secret-santa', icon: 'fa-gift', active: isAdminSantaActive }] : []),
-          ].map((item) => (
+          <>
+            {[
+              { path: '/admin',                    icon: 'fa-house',     active: isActive('/admin') },
+              { path: '/admin/reports',             icon: 'fa-chart-bar', active: isAdminReportsActive },
+              { path: '/admin/notifications',       icon: 'fa-bell',      active: isActive('/admin/notifications'), badge: notificationsUnread },
+              { path: '/admin/library/dashboard',   icon: 'fa-book-open', active: isAdminLibraryActive },
+            ].map((item) => (
+              <button
+                key={item.path}
+                onClick={() => { setMobileMoreOpen(false); navigate(item.path); }}
+                className={`relative px-4 py-2.5 rounded-full transition-all ${
+                  item.active ? 'text-kameya-burgundy bg-red-50' : 'text-gray-400'
+                }`}
+              >
+                <i className={`fas ${item.icon} text-lg`}></i>
+                {(item.badge ?? 0) > 0 && (
+                  <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                    {(item.badge ?? 0) > 99 ? '99+' : item.badge}
+                  </span>
+                )}
+              </button>
+            ))}
             <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
+              onClick={() => setMobileMoreOpen(v => !v)}
               className={`relative px-4 py-2.5 rounded-full transition-all ${
-                item.active ? 'text-kameya-burgundy bg-red-50' : 'text-gray-400'
+                mobileMoreOpen || isAdminInMore ? 'text-kameya-burgundy bg-red-50' : 'text-gray-400'
               }`}
             >
-              <i className={`fas ${item.icon} text-lg`}></i>
-              {(item.badge ?? 0) > 0 && (
-                <span className="absolute top-1 right-1 min-w-[16px] h-4 px-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
-                  {(item.badge ?? 0) > 99 ? '99+' : item.badge}
-                </span>
-              )}
+              <i className="fas fa-bars text-lg"></i>
             </button>
-          ))
+          </>
         ) : (
           visibleModules.map((module) => (
             <button
@@ -753,6 +765,40 @@ export const Layout: React.FC<LayoutProps> = ({
           ))
         )}
       </nav>
+
+      {/* Mobile "Більше" drawer */}
+      {isAdmin && mobileMoreOpen && (
+        <>
+          <div
+            className="md:hidden fixed inset-0 bg-black/30 z-40"
+            onClick={() => setMobileMoreOpen(false)}
+          />
+          <div className="md:hidden fixed bottom-14 left-0 right-0 bg-white rounded-t-2xl shadow-xl z-50 p-4">
+            <div className="w-10 h-1 bg-gray-300 rounded-full mx-auto mb-4" />
+            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-1">Більше розділів</p>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { path: '/admin/users',               label: 'Команда',         icon: 'fa-users',      active: isAdminTeamActive },
+                { path: '/admin/access',              label: 'Доступи',         icon: 'fa-sliders',    active: isActive('/admin/access') },
+                { path: '/admin/onboarding/trainees', label: 'Онбординг',       icon: 'fa-user-clock', active: isAdminOnboardingActive },
+                { path: '/admin/shop/products',       label: 'Магазин',         icon: 'fa-store',      active: isAdminShopActive },
+                ...(canSecretSanta ? [{ path: '/admin/secret-santa', label: 'Таємний Миколай', icon: 'fa-gift', active: isAdminSantaActive }] : []),
+              ] as { path: string; label: string; icon: string; active: boolean }[]).map(item => (
+                <button
+                  key={item.path}
+                  onClick={() => { navigate(item.path); setMobileMoreOpen(false); }}
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-xl transition-colors ${
+                    item.active ? 'bg-red-50 text-kameya-burgundy' : 'text-gray-500 hover:bg-gray-50'
+                  }`}
+                >
+                  <i className={`fas ${item.icon} text-xl`}></i>
+                  <span className="text-xs text-center leading-tight">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
       <main className="flex-1 overflow-auto pb-20 md:pb-0">
         <header className="bg-white border-b p-4 px-6 sticky top-0 z-10 flex justify-between items-center md:hidden">
