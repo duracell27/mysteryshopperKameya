@@ -119,9 +119,16 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit as string) || 30));
     const search = ((req.query.search as string) || '').trim();
 
+    const typeFilter = (req.query.typeFilter as string) || 'all';
+
     const filter: Record<string, unknown> = {};
     if (search) {
       filter.userName = new RegExp(search, 'i');
+    }
+    if (typeFilter === 'reflection') {
+      filter.type = { $ne: 'hr_form_opened' };
+    } else if (typeFilter === 'hr') {
+      filter.type = 'hr_form_opened';
     }
 
     const [notifications, total] = await Promise.all([

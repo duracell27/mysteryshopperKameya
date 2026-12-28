@@ -49,17 +49,18 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<'all' | 'reflection' | 'hr'>('all');
   const [hasMore, setHasMore] = useState(false);
   const [offset, setOffset] = useState(0);
   const [markingAll, setMarkingAll] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const fetchNotifications = useCallback(async (searchVal: string, currentOffset: number, append: boolean) => {
+  const fetchNotifications = useCallback(async (searchVal: string, currentOffset: number, append: boolean, filterVal: 'all' | 'reflection' | 'hr' = 'all') => {
     if (!append) setLoading(true);
     else setLoadingMore(true);
     setError(null);
     try {
-      const { notifications: newItems, hasMore: more } = await getNotifications(currentOffset, searchVal);
+      const { notifications: newItems, hasMore: more } = await getNotifications(currentOffset, searchVal, filterVal);
       setNotifications(prev => append ? [...prev, ...newItems] : newItems);
       setHasMore(more);
       setOffset(currentOffset + newItems.length);
@@ -72,7 +73,7 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
   }, []);
 
   useEffect(() => {
-    fetchNotifications('', 0, false);
+    fetchNotifications('', 0, false, 'all');
   }, [fetchNotifications]);
 
   const handleSearchChange = (val: string) => {
@@ -80,12 +81,18 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       setOffset(0);
-      fetchNotifications(val, 0, false);
+      fetchNotifications(val, 0, false, filter);
     }, 300);
   };
 
+  const handleFilterChange = (val: 'all' | 'reflection' | 'hr') => {
+    setFilter(val);
+    setOffset(0);
+    fetchNotifications(search, 0, false, val);
+  };
+
   const handleLoadMore = () => {
-    fetchNotifications(search, offset, true);
+    fetchNotifications(search, offset, true, filter);
   };
 
   const handleMarkAll = async () => {
@@ -135,6 +142,12 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
 
   const hasUnread = notifications.some(n => !n.isRead);
 
+  const FILTER_PILLS = [
+    { key: 'all',        label: 'Всі' },
+    { key: 'reflection', label: 'Рефлексія' },
+    { key: 'hr',         label: 'HR форма' },
+  ] as const;
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -155,7 +168,7 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
             </button>
           )}
           <button
-            onClick={() => fetchNotifications(search, 0, false)}
+            onClick={() => fetchNotifications(search, 0, false, filter)}
             className="flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-600 hover:bg-slate-50 transition-colors"
           >
             <i className="fas fa-rotate-right"></i>
@@ -182,6 +195,23 @@ export const AdminNotificationsView: React.FC<AdminNotificationsViewProps> = ({
             <i className="fas fa-xmark text-sm"></i>
           </button>
         )}
+      </div>
+
+      {/* Filter pills */}
+      <div className="flex gap-2">
+        {FILTER_PILLS.map(pill => (
+          <button
+            key={pill.key}
+            onClick={() => handleFilterChange(pill.key)}
+            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${
+              filter === pill.key
+                ? 'bg-kameya-burgundy text-white'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {pill.label}
+          </button>
+        ))}
       </div>
 
       {error && (

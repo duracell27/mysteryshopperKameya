@@ -12,9 +12,11 @@ export const logHrFormOpened = async (formType: HrFormType): Promise<void> => {
 export const getNotifications = async (
   skip = 0,
   search = '',
+  typeFilter: 'all' | 'reflection' | 'hr' = 'all',
 ): Promise<{ notifications: AdminNotification[]; hasMore: boolean; total: number }> => {
   const params = new URLSearchParams({ skip: String(skip), limit: '30' });
   if (search) params.set('search', search);
+  if (typeFilter !== 'all') params.set('typeFilter', typeFilter);
   const res = await apiFetch(`/api/notifications?${params}`);
   if (!res.ok) throw new Error('Помилка завантаження сповіщень');
   return res.json();
